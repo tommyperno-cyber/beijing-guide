@@ -3,7 +3,7 @@
    version number, only items the phone has never seen are added: edits and
    deletions made on the phone are never overwritten. */
 window.SEED = {
-  version: 1,
+  version: 2,
   trip: {
     start: '',
     end: '',
@@ -71,8 +71,9 @@ window.SEED = {
       fields: [['Good for', 'Line 1 straight to Wangfujing and Tiananmen East']], body: '' },
     { id: 'mv-rush', sec: 'move', title: 'Rush hours', sub: '07:30 to 09:00 and 17:30 to 19:00',
       fields: [], body: 'Avoid the subway with luggage at these times. Weekends and the New Year holiday (1 Jan) are calmer in the morning but busy at the sights.' },
-    { id: 'mv-pay', sec: 'move', title: 'Paying and security', sub: 'Subway tips',
-      fields: [['Pay', 'Alipay transit QR code, or ticket machines (passport may be needed)'], ['Security', 'Bags are scanned at every station']], body: '' },
+    { id: 'mv-pay', sec: 'move', title: 'Paying for the subway', sub: 'Just tap your card at the gate',
+      fields: [['Easiest', 'Tap a contactless Visa, Mastercard, Amex, JCB or UnionPay card, or the same card in Apple Pay, on the gate reader'], ['Also works', 'Alipay transit QR code, or tickets from the machines'], ['Security', 'Bags are scanned at every station']],
+      body: 'Foreign cards work at every Beijing subway station. Each person needs their own card or phone to tap: one card cannot pay for two people.\n\nThe Airport Express is a separate fare of ¥25.' },
 
     /* ---------- Taxi phrases ---------- */
     { id: 'ph-1', sec: 'phrases', title: 'Please take me to this address', zh: '请带我去这个地址', sub: 'Qǐng dài wǒ qù zhège dìzhǐ', fields: [['Italiano', 'Mi porti a questo indirizzo, per favore']], body: '' },
@@ -122,6 +123,53 @@ window.SEED = {
       fields: [['Route', 'Line 2 to Qianmen']], body: 'The old street and gate are lit up after dark.' },
     { id: 'pl-wfj-n', sec: 'places', cat: 'night', title: 'Wangfujing', zh: '王府井', sub: 'About 10 to 25 min', fields: [['Route', 'Line 1 from Jianguomen']], body: 'Shopping and food halls open late.' },
     { id: 'pl-sanlitun', sec: 'places', cat: 'night', title: 'Sanlitun', zh: '三里屯', sub: 'About 20 min by taxi', fields: [['Route', 'Taxi, or Line 10 to Tuanjiehu']], body: 'Bars and restaurants, popular with foreigners. New Year\'s Eve is busy here.' },
+
+    /* ---------- Food ---------- */
+    { id: 'fd-duck', sec: 'places', cat: 'food', title: 'Peking duck', zh: '北京烤鸭', sub: 'The one dish to have in Beijing',
+      fields: [['Siji Minfu', '四季民福, several branches including one near the Forbidden City east gate. Very popular: take a queue number early.'], ['Quanjude', '全聚德, the historic name, flagship at Qianmen'], ['Da Dong', '大董, upmarket, modern style']],
+      body: 'A whole duck feeds 2 to 3 people. Wrap the slices in the thin pancakes with sauce, cucumber and spring onion.' },
+    { id: 'fd-jianbing', sec: 'places', cat: 'food', title: 'Jianbing', zh: '煎饼果子', sub: 'Street breakfast crêpe, mornings',
+      fields: [['Where', 'Street stalls near subway stations, early morning'], ['Price', 'About ¥8 to 15']], body: 'Egg crêpe with a crispy cracker, sauce and herbs. Pay with Alipay or cash.' },
+    { id: 'fd-hotpot', sec: 'places', cat: 'food', title: 'Copper-pot hot pot', zh: '老北京涮肉', sub: 'Perfect on a freezing evening',
+      fields: [['Nanmen Shuanrou', '南门涮肉, old-Beijing lamb hot pot'], ['Haidilao', '海底捞, chain with picture menus on tablets, often in English']], body: 'Old-Beijing style uses thin-sliced lamb cooked in plain broth, dipped in sesame sauce.' },
+    { id: 'fd-noodles', sec: 'places', cat: 'food', title: 'Zhajiangmian', zh: '炸酱面', sub: 'Noodles with fried bean sauce',
+      fields: [['Haiwanju', '海碗居, a classic place for it']], body: 'A cheap, filling Beijing lunch.' },
+    { id: 'fd-order', sec: 'places', cat: 'food', title: 'How to order', zh: '请给我菜单', sub: 'QR codes, menus and useful words',
+      fields: [['QR code on the table', 'Scan it with Alipay. The menu opens in your phone and you pay there. Alipay can translate it.'], ['Menu, please', '请给我菜单 (qǐng gěi wǒ càidān)'], ['Not spicy', '不要辣 (bú yào là)'], ['No meat', '我吃素 (wǒ chī sù)'], ['The bill, please', '买单 (mǎidān)']],
+      body: 'There is no tipping in China. Tap water is not drinkable: hot water or tea is usually free.' },
+
+    /* ---------- Winter and New Year ---------- */
+    { id: 'pl-skate', sec: 'places', cat: 'sights', title: 'Ice skating on the lakes', zh: '什刹海冰场', sub: 'Usually from late December, if cold enough',
+      fields: [['Where', 'Shichahai and Houhai lakes (Line 8 Shichahai, or Line 2 Gulou Dajie); the Summer Palace lake in a cold spell'], ['What', 'Skates and ice chairs for hire']],
+      body: 'Opening depends on the ice and the 2026 dates were not confirmed, so check locally or ask the hotel.' },
+    { id: 'pl-nye', sec: 'places', cat: 'night', title: 'New Year\'s Eve', zh: '跨年', sub: 'Thu 31 Dec: where to count down',
+      fields: [['798 Art District', 'Big countdown party, about 130,000 people last year'], ['Shougang Park', 'Large events and light shows last year'], ['Museums', 'Over 20 museums stayed open late last year'], ['Bell ceremonies', 'Dazhong Temple and Juyongguan Great Wall last year']],
+      body: 'The 2027 programme was not announced as of late November 2026. Check nearer the date and update this note.\n\nThe subway may run later that night. Taxis are hard to get after midnight.' },
+
+    /* ---------- Before you go ---------- */
+    { id: 'prep-pay', sec: 'prep', title: 'Set up Alipay', zh: '支付宝', sub: 'How most things are paid in China',
+      fields: [['Link a card', 'Visa or Mastercard in the Alipay app, before you leave'], ['First payment', 'Approve the first charge in your bank app: fraud blocks are the usual reason it fails'], ['Fees', 'No fee under ¥200, 3% above (check the app)'], ['Cash', 'Carry ¥1,000 to 2,000 as backup']],
+      body: 'Limits for foreign cards differ between sources, so check them in the app. WeChat Pay is a useful second option. Tell your bank you are travelling to China.' },
+    { id: 'prep-net', sec: 'prep', title: 'Internet', sub: 'Google, WhatsApp and Instagram are blocked in China',
+      fields: [['eSIM', 'Buy before you go. Check the plan routes through Hong Kong: that is what makes Google and WhatsApp work.'], ['VPN', 'Optional. Install it before leaving: VPN websites are blocked in China.'], ['Italian SIM', 'Turn data roaming off to avoid charges'], ['Test', 'Set it all up and test at home']],
+      body: 'This guide works without internet once installed.' },
+    { id: 'prep-apps', sec: 'prep', title: 'Apps to install', sub: 'Before you leave',
+      fields: [['Alipay', 'Payments, also taxis and translation'], ['Amap (高德地图)', 'Best map in China, has English'], ['DiDi', 'Taxis and ride-hailing, has an English mode'], ['Trip.com', 'Trains, tickets, hotels in English'], ['Pleco', 'Chinese dictionary, works offline'], ['Translator', 'Download offline Chinese in Apple Translate or another app'], ['WeChat', 'Useful for Tiananmen bookings and some sights']],
+      body: '' },
+    { id: 'prep-power', sec: 'prep', title: 'Power banks on flights', sub: 'Keep it in hand luggage',
+      fields: [['3C mark', 'Required on flights inside China; the rule for international flights is unclear'], ['Safe choice', 'Bring a power bank with the 3C mark and a clear capacity label'], ['On board', 'Do not charge from it during Chinese flights']],
+      body: 'Ask Air China at check-in if you are unsure.' },
+
+    /* ---------- Good to know ---------- */
+    { id: 'know-scam', sec: 'know', title: 'Tea house and art scams', sub: 'Near Wangfujing, Tiananmen and Qianmen',
+      fields: [['How it works', 'Friendly English-speaking "students" invite you for tea or to an art show. The bill is hundreds or thousands of yuan.'], ['What to do', 'Say no thanks and keep walking. Only go to places you chose yourself.']],
+      body: 'For art, go to the 798 Art District, where galleries have posted prices.' },
+    { id: 'know-tax', sec: 'know', title: 'Tax refund on shopping', sub: 'Get VAT back when you leave',
+      fields: [['Instant refund', 'WF Central, Seasons Place, China World Mall, Sanlitun, Shine Hills'], ['Need', 'Passport, the tax refund form and the invoice from the shop'], ['At the airport', 'Show the goods and papers at the tax refund desk before check-in, on departure day']],
+      body: 'Ask the shop for the tax refund form (退税单) when you pay.' },
+    { id: 'know-holiday', sec: 'know', title: '1 January holiday', sub: 'New Year\'s Day is a public holiday',
+      fields: [['Crowds', 'Very busy at the big sights'], ['Mondays', 'Places closed on Mondays may still open on holidays']],
+      body: 'Book tickets for 1 Jan early, or plan a quieter day.' },
 
     /* ---------- Emergency ---------- */
     { id: 'sos-110', sec: 'sos', title: 'Police', zh: '110', fields: [['Call', 'tel:110']], body: '' },

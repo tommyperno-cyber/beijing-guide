@@ -4,7 +4,7 @@
   const SEED = window.SEED;
   const KEY = 'bj-guide-data';
   const BJ = 'Asia/Shanghai'; // Beijing time, UTC+8 all year
-  const APP_VERSION = '1.0.0';
+  const APP_VERSION = '1.1.0';
 
   /* ================= Storage ================= */
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -173,9 +173,11 @@
     embassy: { title: 'Embassy', add: 'Add a contact', back: 'help' },
     hospitals: { title: 'Hospitals', add: 'Add a hospital', back: 'help' },
     info: { title: 'Power and weather', add: 'Add a note', back: 'help' },
+    prep: { title: 'Before you go', add: 'Add a to-do', back: 'trip' },
+    know: { title: 'Good to know', add: 'Add a tip', back: 'help' },
   };
   const STATUS = { todo: 'To book', booked: 'Booked', done: 'Used' };
-  const CATS = { sights: 'Sights', wall: 'Great Wall', night: 'Evenings' };
+  const CATS = { sights: 'Sights', wall: 'Great Wall', night: 'Evenings', food: 'Food' };
 
   /* ================= Rows ================= */
   function itemRow(it, opts = {}) {
@@ -274,6 +276,7 @@
     const left = pack.filter((p) => !p.done).length;
     return `
       <h1 class="screen-title">Trip</h1>
+      <h2 class="group-title">Before you go</h2>${listOf('prep')}
       <h2 class="group-title">Flights</h2>${listOf('flights')}
       <h2 class="group-title">Hotel</h2>${listOf('hotel')}
       <h2 class="group-title">Tickets and bookings</h2>
@@ -297,6 +300,7 @@
       sights: 'Times are by subway from the Jianguomen area.',
       wall: 'Pick one section for a full day. Dress for wind and cold.',
       night: 'Good places for the evening and New Year\'s Eve.',
+      food: 'What to eat, where, and how to order.',
     }[exploreCat];
     return `
       <h1 class="screen-title">Explore</h1>
@@ -330,6 +334,7 @@
       <h2 class="group-title" style="margin-top:0">Emergency numbers</h2>
       <ul class="list">${sos}</ul>
       <p class="group-note" style="margin-top:8px"><a href="#/s/sos">Edit these numbers</a></p>
+      <h2 class="group-title">Good to know</h2>${listOf('know')}
       <h2 class="group-title">Embassy</h2>${listOf('embassy')}
       <h2 class="group-title">Hospitals</h2>${listOf('hospitals')}
       <h2 class="group-title">Power and weather</h2>${listOf('info')}
@@ -383,7 +388,7 @@
       const r = renderValue(v);
       return `<div><dt>${esc(k)}</dt>${r ? `<dd>${r}</dd>` : '<dd class="empty">Not added yet. Tap Edit.</dd>'}</div>`;
     }).join('')}</dl>` : '';
-    const showLabel = ['hotel', 'phrases', 'places', 'embassy', 'hospitals', 'arrival', 'departure', 'move'].includes(it.sec) ? 'Show to driver' : 'Show in large text';
+    const showLabel = ['hotel', 'phrases', 'places', 'embassy', 'hospitals', 'arrival', 'departure', 'move'].includes(it.sec) && it.cat !== 'food' ? 'Show to driver' : 'Show in large text';
     const showBtn = it.zh ? `<div class="actions"><button class="btn primary" data-show="${esc(it.id)}">${showLabel}</button></div>` : '';
     const sub = it.sec === 'tickets' ? '' : it.sub;
     return `
@@ -394,7 +399,8 @@
       ${showBtn}
       ${extra}
       ${dl}
-      <div class="body-text">${renderBody(it.body)}</div>`;
+      <div class="body-text">${renderBody(it.body)}</div>
+      <div class="actions" style="margin-top:24px"><button class="btn secondary" data-share="${esc(it.id)}">Send to another phone</button></div>`;
   }
 
   async function fillPhoto(id) {
@@ -476,9 +482,10 @@
       </div>
       <h2 class="group-title">Backup</h2>
       <p class="group-note">Everything you add is saved on this phone. Save a backup file before the trip and now and then during it, so nothing is lost if the phone is reset.</p>
+      <p class="group-note">To give one item to someone else, open it and tap Send to another phone. They load the file here and it is added without changing anything else.</p>
       <div class="actions">
         <button class="btn primary" data-export>Save a backup</button>
-        <label class="btn secondary">Load a backup<input type="file" accept="application/json,.json" class="vh" id="import-file"></label>
+        <label class="btn secondary">Load a backup or shared item<input type="file" accept="application/json,.json" class="vh" id="import-file"></label>
       </div>
       <h2 class="group-title">Updates</h2>
       <p class="group-note">The app works offline. When the phone is online it checks for a new version by itself. Your changes are always kept.</p>
@@ -694,14 +701,54 @@
       try { await navigator.share({ files: [file], title: 'Beijing guide backup' }); return; }
       catch (e) { if (e.name === 'AbortError') return; }
     }
+    download(file);
+  }
+  function download(file) {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(file); a.download = name;
+    a.href = URL.createObjectURL(file); a.download = file.name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  /* Send one item (with its photo) as a small file another phone can load. */
+  async function shareItem(id) {
+    const it = byId(id);
+    if (!it) return;
+    const photos = {};
+    if (it.kind === 'photo') { try { const d = await photoDb.get(id); if (d) photos[id] = d; } catch (e) { /* no photo */ } }
+    const data = JSON.stringify({ app: 'beijing-guide', kind: 'items', exportedAt: new Date().toISOString(), items: [it], photos });
+    const slug = (it.title || 'item').normalize('NFD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').slice(0, 40) || 'item';
+    const file = new File([data], `beijing-${slug}.json`, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: it.title }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    download(file);
+  }
+
+  async function importItems(parsed) {
+    const incoming = parsed.items.filter((x) => x && x.id && SECTIONS[x.sec]);
+    if (!incoming.length) { toast('That file has nothing this app can use.'); return; }
+    let added = 0, updated = 0;
+    for (const it of incoming) {
+      const i = state.items.findIndex((x) => x.id === it.id);
+      if (i >= 0) {
+        if (!confirm(`You already have "${state.items[i].title}". Replace it with the version you received?`)) continue;
+        state.items[i] = it; updated++;
+      } else { state.items.push(it); added++; }
+      state.deleted = state.deleted.filter((d) => d !== it.id);
+      if (parsed.photos && parsed.photos[it.id]) { try { await photoDb.put(it.id, parsed.photos[it.id]); } catch (e) { /* photo skipped */ } }
+    }
+    save();
+    if (!added && !updated) return;
+    location.hash = incoming.length === 1 ? `#/i/${incoming[0].id}` : '#/today';
+    render();
+    toast(added && updated ? `Added ${added}, updated ${updated}` : added ? (incoming.length === 1 ? `Added "${incoming[0].title}"` : `Added ${added} items`) : (incoming.length === 1 ? `Updated "${incoming[0].title}"` : `Updated ${updated} items`));
   }
   async function importBackup(file) {
     let parsed;
     try { parsed = JSON.parse(await file.text()); } catch (e) { toast('That file is not a backup from this app.'); return; }
+    if (parsed && parsed.app === 'beijing-guide' && parsed.kind === 'items' && Array.isArray(parsed.items)) { await importItems(parsed); return; }
     if (!parsed || parsed.app !== 'beijing-guide' || !parsed.state || !Array.isArray(parsed.state.items)) { toast('That file is not a backup from this app.'); return; }
     if (!confirm('Replace everything in the app with this backup?')) return;
     state = parsed.state;
@@ -772,6 +819,8 @@
     if (t.closest('[data-packedit]')) { packEdit = !packEdit; render(false); return; }
     if (t.closest('[data-zoom]')) { $('#map').classList.toggle('zoomed'); return; }
     if (t.closest('[data-export]')) { exportBackup(); return; }
+    const share = t.closest('[data-share]');
+    if (share) { shareItem(share.dataset.share); return; }
     if (t.closest('[data-reset]')) {
       if (!confirm('Remove all your changes and photos, and restore the original guide?')) return;
       state = freshState(); save(); photoDb.clear().catch(() => {});
@@ -794,7 +843,7 @@
       try { await photoDb.put(t.dataset.photo, await compress(t.files[0])); fillPhoto(t.dataset.photo); toast('Photo saved'); }
       catch (err) { toast('Could not save the photo. Try another image.'); }
     }
-    if (t.id === 'import-file' && t.files[0]) importBackup(t.files[0]);
+    if (t.id === 'import-file' && t.files[0]) { const f = t.files[0]; t.value = ''; importBackup(f); }
     if (t.id === 'trip-start' || t.id === 'trip-end') {
       const s = $('#trip-start').value, en = $('#trip-end').value;
       if (s && en && s <= en) { state.trip.start = s; state.trip.end = en; save(); toast('Trip dates saved'); }

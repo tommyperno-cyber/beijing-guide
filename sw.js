@@ -2,7 +2,7 @@
    then downloads the new files the next time it is online and offers a reload.
    Trip data lives in the phone's storage, never in this cache, so updates
    cannot erase it. */
-const VERSION = 'bj-guide-1.0.0';
+const VERSION = 'bj-guide-1.1.0';
 const FILES = [
   './',
   './index.html',
