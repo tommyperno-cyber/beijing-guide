@@ -4,7 +4,7 @@
   const SEED = window.SEED;
   const KEY = 'bj-guide-data';
   const BJ = 'Asia/Shanghai'; // Beijing time, UTC+8 all year
-  const APP_VERSION = '1.3.1';
+  const APP_VERSION = '2.0.0';
 
   /* ================= Storage ================= */
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -247,12 +247,28 @@
     const pack = inSec('pack');
     const left = pack.filter((p) => !p.done).length;
     if ((!hasDates || toStart > 0) && pack.length) cards.push({ href: '#/s/pack', title: left ? `${left} things left to pack` : 'Everything is packed', sub: `${pack.length - left} of ${pack.length} done`, cls: left ? '' : 'ok', rank: 4 });
-    const todayPlan = planDays(state.trip.planVer).find((d) => d.date === today);
-    if (todayPlan) cards.push({ href: '#/plan', title: 'Today on the map', sub: todayPlan.title, cls: '', rank: 0 });
     cards.sort((a, b) => a.rank - b.rank || (a.at || 0) - (b.at || 0));
 
     const hotel = inSec('hotel')[0];
+    const pdays = planDays(state.trip.planVer);
+    let pi = pdays.findIndex((d) => d.date === today);
+    const isToday = pi >= 0;
+    if (!isToday) pi = pdays.findIndex((d) => d.date > today);
+    const pd = pdays[pi];
+    const planCard = pd ? `<section class="plan-card" aria-labelledby="plan-h">
+        <h2 id="plan-h" class="group-title" style="margin:0 0 4px">${isToday ? 'Today' : 'Next: ' + esc(prettyDate(pd.date))}</h2>
+        <p class="sub">${esc(pd.title)}</p>
+        ${pd.stops.length ? `<ol class="timeline">${pd.stops.map((st) => `<li><span class="t">${esc(st.t || '·')}</span><span>${esc(st.title)}</span></li>`).join('')}</ol>` : ''}
+        <a class="btn primary" href="#/plan/${esc(pd.ver)}-${pi + 1}">Open the day map</a>
+      </section>` : '';
+    const tiles = `<div class="tiles">
+        <a class="tile" href="#/places"><strong>Map</strong><span>Every place</span></a>
+        <a class="tile" href="#/guide"><strong>Guide</strong><span>Areas and food</span></a>
+        <a class="tile" href="#/s/phrases"><strong>Phrases</strong><span>Show to a driver</span></a>
+        <a class="tile sos" href="#/help"><strong>Emergency</strong><span>110 · 120</span></a>
+      </div>`;
     return `
+      <h1 class="vh">Today</h1>
       <div class="clock-block">
         <div class="now">${esc(bjTime)}<small>in Beijing</small></div>
         <div class="home">${esc(bjDay)}. ${esc(homeTime)} in ${esc(state.trip.homeName)}.</div>
@@ -264,6 +280,8 @@
         <span><span class="big" lang="zh-CN" translate="no">${esc((hotel.zh || hotel.title).split('\n')[0])}</span><span class="small">Show the hotel address to a driver</span></span>
       </button>` : ''}
       ${hotel ? '' : `<ul class="list"><li><button class="row add" data-add="hotel">+ Add your hotel address for drivers</button></li></ul>`}
+      ${planCard}
+      ${tiles}
       <h2 class="group-title">Next up</h2>
       ${cards.length ? cards.map((c) => `<a class="next-card ${c.cls}" href="${c.href}"><span class="title">${esc(c.title)}</span><span class="sub">${esc(c.sub)}</span></a>`).join('') : '<div class="empty-state">Nothing waiting. Enjoy the day.</div>'}
       <h2 class="group-title">Quick links</h2>
@@ -278,6 +296,7 @@
     const pack = inSec('pack');
     const left = pack.filter((p) => !p.done).length;
     return `
+      <div class="topbar"><button class="btn-text back" data-back="more">More</button></div>
       <h1 class="screen-title">Trip</h1>
       <h2 class="group-title">Before you go</h2>${listOf('prep')}
       <h2 class="group-title">Flights</h2>${listOf('flights')}
@@ -306,7 +325,8 @@
       food: 'What to eat, where, and how to order.',
     }[exploreCat];
     return `
-      <h1 class="screen-title">Explore</h1>
+      <div class="topbar"><button class="btn-text back" data-back="guide">Guide</button></div>
+      <h1 class="screen-title">Your places</h1>
       <div class="segmented" role="tablist" aria-label="Kind of place">${tabs}</div>
       <p class="group-note">${esc(note)}</p>
       ${listOf('places', { items, addAttr: `data-cat-new="${exploreCat}"` })}`;
@@ -314,12 +334,12 @@
 
   function screenMove() {
     return `
+      <div class="topbar"><button class="btn-text back" data-back="more">More</button></div>
       <h1 class="screen-title">Getting around</h1>
       <ul class="list">
         ${linkRow('#/s/arrival', 'Arrival day', state.trip.arrivalLink || 'Airport to hotel')}
         ${linkRow('#/s/departure', 'Departure day', state.trip.departureLink || 'Hotel to airport')}
-        ${linkRow('#/plan', 'Day by day map', 'Each day of your plan on a real map')}
-        ${linkRow('#/map', 'Subway map', 'The lines you are likely to use')}
+            ${linkRow('#/map', 'Subway map', 'The lines you are likely to use')}
       </ul>
       <h2 class="group-title">Stations and tips</h2>
       ${listOf('move')}
@@ -334,6 +354,7 @@
       return `<li><a class="row" href="${call ? esc(call) : '#/i/' + esc(s.id)}"><span class="main"><span class="title">${esc(s.title)}</span><span class="sub">Tap to call</span></span><span class="pill todo" style="font-size:var(--t-m)">${esc(s.zh || '')}</span></a></li>`;
     }).join('');
     return `
+      <div class="topbar"><button class="btn-text back" data-back="more">More</button></div>
       <h1 class="screen-title">Help</h1>
       <h2 class="group-title" style="margin-top:0">Emergency numbers</h2>
       <ul class="list">${sos}</ul>
@@ -401,6 +422,7 @@
       ${it.zh ? `<div class="detail-zh" lang="zh-CN" translate="no">${esc(it.zh)}</div>` : ''}
       ${sub ? `<p class="detail-sub">${esc(sub)}</p>` : ''}
       ${showBtn}
+      ${ITEM_POI[it.id] ? `<div class="actions" style="margin-top:0"><a class="btn quiet" href="#/p/${esc(ITEM_POI[it.id])}">Guide page and map</a></div>` : ''}
       ${extra}
       ${dl}
       <div class="body-text">${renderBody(it.body)}</div>
@@ -495,7 +517,7 @@
     return { vers, ver, days, i, day: days[i] };
   }
   function screenPlan(b) {
-    const head = `<div class="topbar"><button class="btn-text back" data-back="move">Back</button></div><h1 class="screen-title">Day by day</h1>`;
+    const head = `<h1 class="screen-title">Days</h1>`;
     const p = planPick(b);
     if (!p.day) return `${head}<div class="empty-state">Load your itinerary file to see each day on the map.<br><br><a href="#/settings">Go to This app, then Load a backup or shared item</a></div>`;
     const short = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); return fmt(new Date(Date.UTC(y, m - 1, d, 4)), { weekday: 'short', day: 'numeric' }, BJ); };
@@ -509,7 +531,9 @@
       <div class="actions" style="margin:0 0 12px"><button class="btn secondary" data-fit>Whole day</button><button class="btn quiet" data-locate>Where am I</button></div>
       ${p.day.stops.length ? `<ul class="list">${stops}</ul>` : ''}
       ${p.day.body ? `<div class="body-text">${renderBody(p.day.body)}</div>` : ''}
-      <p class="group-note">Dashed lines join the stops in order; they are not walking routes. Tap a stop to find it on the map. The map needs a connection; places you have already looked at also work offline.</p>`;
+      ${(p.day.ideas || []).length ? `<h2 class="group-title">Optional ideas</h2><p class="group-note">From the local guide. Gold + pins on the map; your plan stays as it is.</p>
+        <ul class="list">${p.day.ideas.filter((x) => POI[x.poi]).map((x) => poiRow(POI[x.poi], { sub: x.note })).join('')}</ul>` : ''}
+      <p class="group-note" style="margin-top:16px">Dashed lines join the stops in order; they are not walking routes. Tap a stop to find it on the map. The map needs a connection; places you have already looked at also work offline.</p>`;
   }
   function planFit() {
     if (!lmap || !lmarks.length) return;
@@ -522,24 +546,7 @@
     const p = planPick(b);
     const strip = $('#day-strip [aria-current="true"]');
     if (strip) strip.scrollIntoView({ block: 'nearest', inline: 'center' });
-    lmap = L.map(el, { zoomControl: true, tap: false });
-    lmap.attributionControl.setPrefix(false);
-    const osm = () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, crossOrigin: true,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-    });
-    /* Mapbox (English labels) when online; OpenStreetMap when offline, or if
-       Mapbox fails, since only OpenStreetMap tiles are kept for offline use. */
-    const MAPBOX_TOKEN = mapboxToken();
-    if (MAPBOX_TOKEN && /^pk\.[\w.-]+$/.test(MAPBOX_TOKEN) && navigator.onLine) {
-      const mb = L.tileLayer(`https://api.mapbox.com/styles/v1/${MAPBOX_STYLE}/tiles/512/{z}/{x}/{y}@2x?access_token=${MAPBOX_TOKEN}`, {
-        tileSize: 512, zoomOffset: -1, maxZoom: 19,
-        attribution: '&copy; <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> <a href="https://www.mapbox.com/map-feedback/" target="_blank" rel="noopener">Improve this map</a>',
-      }).addTo(lmap);
-      let fails = 0, loaded = 0;
-      mb.on('tileload', () => { loaded++; });
-      mb.on('tileerror', () => { if (++fails === 3 && !loaded && lmap) { lmap.removeLayer(mb); osm().addTo(lmap); } });
-    } else osm().addTo(lmap);
+    lmap = makeMap(el);
     const pin = (html, cls) => L.divIcon({ className: 'pin' + (cls ? ' ' + cls : ''), html, iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14] });
     const apple = (s) => `https://maps.apple.com/?daddr=${s.ll[0]},${s.ll[1]}&q=${encodeURIComponent(s.zh || s.title)}`;
     const pop = (s) => `<strong>${esc(s.title)}</strong>${s.zh ? `<br><span class="zh" lang="zh-CN">${esc(s.zh)}</span>` : ''}${s.t || s.note ? `<br>${esc([s.t, s.note].filter(Boolean).join(' · '))}` : ''}<br><a href="${esc(apple(s))}" target="_blank" rel="noopener">Directions in Apple Maps</a>`;
@@ -554,12 +561,234 @@
       lmarks.push(L.marker(base.ll)); // keeps the hotel inside the starting view
     }
     if (path.length > 1) L.polyline(path, { color: '#A3261E', weight: 3, opacity: 0.8, dashArray: '6 8' }).addTo(lmap);
+    /* Optional ideas from the local guide: small gold pins, not part of the route. */
+    (p.day.ideas || []).forEach((idea) => {
+      const q = POI[idea.poi]; const ll = poiLL(q);
+      if (ll) L.marker(ll, { icon: pin('<span>+</span>', 'idea'), title: q.name, zIndexOffset: -50 }).bindPopup(`<strong>Idea: ${esc(q.name)}</strong><br>${esc(idea.note || '')}<br><a href="#/p/${esc(q.id)}">Details</a>`).addTo(lmap);
+    });
     if (lmarks.length) planFit(); else lmap.setView([39.9087, 116.3975], 12);
+  }
+
+  /* ================= Guide, places and the all-places map ================= */
+  const G = window.GUIDE || { areas: [], pois: [], dishes: [], snacks: [], tips: [] };
+  const POI = Object.fromEntries(G.pois.map((p) => [p.id, p]));
+  const AREA = Object.fromEntries(G.areas.map((a) => [a.id, a]));
+  const CAT = {
+    sight: ['Sights', '#A3261E'], museum: ['Museums', '#6A4C93'], park: ['Parks', '#2F6A5C'],
+    hutong: ['Hutongs', '#B4570F'], food: ['Food', '#D2691E'], drink: ['Bars and cafés', '#8A5A2B'],
+    shop: ['Streets and shops', '#9C7A00'], activity: ['Workshops', '#C2185B'], wall: ['Great Wall', '#5B6B2F'],
+    station: ['Stations', '#006098'], hospital: ['Hospitals', '#D7263D'], embassy: ['Embassy', '#1B2230'],
+    district: ['Districts', '#62666F'],
+  };
+  /* Your editable places, linked to the guide's place pages. */
+  const ITEM_POI = { 'pl-palace': 'palace', 'pl-tam': 'tam', 'pl-jingshan': 'jingshan', 'pl-heaven': 'heaven', 'pl-lama': 'lama',
+    'pl-qianmen': 'qianmen', 'pl-wfj': 'wfj', 'pl-gulou': 'drum', 'pl-summer': 'summer', 'pl-798': '798', 'pl-observatory': 'observatory',
+    'pl-mutianyu': 'mutianyu', 'pl-badaling': 'badaling', 'pl-houhai': 'shichahai', 'pl-qianmen-n': 'qianmen', 'pl-wfj-n': 'wfj',
+    'pl-sanlitun': 'sanlitun', 'pl-skate': 'shichahai', 'emb-it': 'emb-it', 'hosp-pumch': 'h-pumch', 'hosp-ufh': 'h-ufh',
+    'mv-st-1': 'st-bjz', 'mv-st-2': 'st-jgm' };
+  const POI_ITEM = Object.fromEntries(Object.entries(ITEM_POI).map(([k, v]) => [v, k]));
+  const poiLL = (p) => (p && (p.ll || (p.near && POI[p.near] && POI[p.near].ll))) || null;
+  const amapUrl = (p) => `https://uri.amap.com/search?keyword=${encodeURIComponent(p.zh || p.name)}&city=110000&callnative=1`;
+  const appleUrl = (ll, label) => `https://maps.apple.com/?daddr=${ll[0]},${ll[1]}&q=${encodeURIComponent(label)}`;
+  const dot = (cat) => `<span class="cat-dot" style="background:${(CAT[cat] || CAT.sight)[1]}" aria-hidden="true"></span>`;
+  const localBadge = '<span class="badge local">Local pick</span>';
+  let guideTab = 'areas';
+  const mapFilter = { cats: new Set(Object.keys(CAT).filter((k) => k !== 'district')), local: false, q: '' };  // map tiles already name districts
+
+  function poiRow(p, opts = {}) {
+    const sub = opts.sub != null ? opts.sub : [CAT[p.cat] && CAT[p.cat][0], p.price].filter(Boolean).join(' · ');
+    const attrs = opts.button ? `button class="row" data-poi-focus="${esc(p.id)}"` : `a class="row" href="#/p/${esc(p.id)}"`;
+    const tag = opts.button ? 'button' : 'a';
+    return `<li><${attrs}>${dot(p.cat)}<span class="main"><span class="title">${esc(p.name)}${p.local ? ' ' + localBadge : ''}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span>${opts.button ? '' : '<span class="chev" aria-hidden="true">›</span>'}</${tag}></li>`;
+  }
+
+  function screenGuide() {
+    const tabs = [['areas', 'Areas'], ['food', 'Food'], ['tips', 'Tips']]
+      .map(([k, v]) => `<button role="tab" aria-selected="${k === guideTab}" data-gtab="${k}">${v}</button>`).join('');
+    let body = '';
+    if (guideTab === 'areas') {
+      body = `<p class="lede">Beijing by area, from a local's guide and your own notes. Everything in one area is close together.</p>
+        <div class="area-grid">${G.areas.filter((a) => a.id !== 'prac').map((a, i) => {
+          const n = G.pois.filter((p) => p.area === a.id).length;
+          return `<a class="area-card" href="#/area/${esc(a.id)}"><span class="area-num" aria-hidden="true">${a.id === 'food' ? '食' : i + 1}</span>
+            <span class="area-text"><span class="title">${esc(a.name)}</span><span class="sub">${n} places${a.local ? ' · Local picks' : ''}</span></span><span class="chev" aria-hidden="true">›</span></a>`;
+        }).join('')}</div>
+        <h2 class="group-title">Your saved places</h2>
+        <ul class="list">${Object.entries(CATS).filter(([k]) => k !== 'food').map(([k, v]) => linkRow('#/explore/' + k, v, `${inSec('places').filter((p) => (p.cat || 'sights') === k).length} places with routes and notes`)).join('')}</ul>
+        <h2 class="group-title">Practical</h2>
+        <ul class="list">${linkRow('#/area/prac', 'Stations, hospitals and more', 'Subway, airport, hospitals, embassy, tax refund')}</ul>`;
+    } else if (guideTab === 'food') {
+      const eat = G.pois.filter((p) => p.cat === 'food' || p.cat === 'drink').sort((a, b) => (b.local || 0) - (a.local || 0));
+      const zhRow = (d, kind) => `<li><button class="row" data-showzh="${esc(d.zh)}" data-showlatin="${esc(d.name)}"><span class="main"><span class="title">${esc(d.name)}${d.local ? ' ' + localBadge : ''}<span class="zh-inline" translate="no">${esc(d.zh)}</span></span><span class="sub">${esc(d.desc)}</span></span><span class="pill todo">${kind}</span></button></li>`;
+      body = `<p class="lede">Her must-try is tanghulu, the candied hawthorn on a stick. Tap a dish to show it to the waiter.</p>
+        <h2 class="group-title">Dishes to order</h2><ul class="list">${G.dishes.map((d) => zhRow(d, 'Show')).join('')}</ul>
+        <h2 class="group-title">Street food</h2><ul class="list">${G.snacks.map((d) => zhRow(d, 'Show')).join('')}</ul>
+        <h2 class="group-title">Restaurants and bars</h2>
+        <p class="group-note">Budgets in CNY per person. Places with several branches: pick the nearest on Amap.</p>
+        <ul class="list">${eat.map((p) => poiRow(p, { sub: [p.price, p.area !== 'food' && AREA[p.area] ? AREA[p.area].name : ''].filter(Boolean).join(' · ') })).join('')}</ul>
+        <h2 class="group-title">Your food notes</h2>
+        ${listOf('places', { items: inSec('places').filter((p) => p.cat === 'food'), addAttr: 'data-cat-new="food"' })}`;
+    } else {
+      body = `<p class="lede">Advice from the local guide. Bookings were checked on official sites on 15 December 2026; workshops, restaurants and skating dates were not.</p>
+        <ul class="list tips">${G.tips.map((t) => `<li><div class="row static"><span class="main">${esc(t)}</span></div></li>`).join('')}</ul>`;
+    }
+    return `<h1 class="screen-title">Guide</h1><div class="segmented" role="tablist" aria-label="Guide sections">${tabs}</div>${body}`;
+  }
+
+  function screenArea(id) {
+    const a = AREA[id];
+    if (!a) return screenNotFound();
+    const ps = G.pois.filter((p) => p.area === id);
+    const groups = Object.keys(CAT).map((c) => [c, ps.filter((p) => p.cat === c)]).filter(([, l]) => l.length);
+    const pinned = ps.filter(poiLL).length;
+    return `<div class="topbar"><button class="btn-text back" data-back="guide">Guide</button></div>
+      <h1 class="screen-title">${esc(a.name)}</h1>
+      ${a.local ? `<p class="lede">${localBadge} ${esc(a.intro)}</p>` : `<p class="lede">${esc(a.intro)}</p>`}
+      ${pinned && id !== 'prac' ? '<div class="leaf short" id="leaf" role="img" aria-label="Map of this area"></div>' : ''}
+      ${groups.map(([c, l]) => `<h2 class="group-title">${esc(CAT[c][0])}</h2><ul class="list">${l.map((p) => poiRow(p, { sub: [p.price, p.desc].filter(Boolean).join(' · ') })).join('')}</ul>`).join('')}`;
+  }
+
+  function screenPoi(id) {
+    const p = POI[id];
+    if (!p) return screenNotFound();
+    const ll = poiLL(p);
+    const area = AREA[p.area];
+    const item = POI_ITEM[id] && byId(POI_ITEM[id]);
+    const rows = [['Price', p.price], ['How to get in', p.how], ['Area', area && area.id !== 'prac' ? area.name : '']].filter((r) => r[1]);
+    const near = G.pois.filter((q) => q.area === p.area && q.id !== p.id && q.cat !== 'district').slice(0, 6);
+    return `<div class="topbar"><button class="btn-text back" data-back="guide">Back</button></div>
+      <p class="kicker">${dot(p.cat)} ${esc((CAT[p.cat] || ['Place'])[0])}${p.local ? ' · ' + localBadge : ''}</p>
+      <h1 class="screen-title" style="margin-bottom:8px">${esc(p.name)}</h1>
+      <div class="detail-zh" lang="zh-CN" translate="no">${esc(p.zh)}</div>
+      ${p.desc ? `<p class="detail-sub">${esc(p.desc)}${p.branch ? ' Several branches: check Amap for the nearest.' : ''}</p>` : ''}
+      <div class="actions">
+        <button class="btn primary" data-showzh="${esc(p.zh)}" data-showlatin="${esc(p.name)}">Show to driver</button>
+        <a class="btn secondary" href="${esc(amapUrl(p))}" target="_blank" rel="noopener">Open in Amap</a>
+        ${ll ? `<a class="btn quiet" href="${esc(appleUrl(ll, p.zh || p.name))}" target="_blank" rel="noopener">Apple Maps</a><a class="btn quiet" href="#/places/${esc(p.id)}">See on map</a>` : ''}
+      </div>
+      ${rows.length ? `<dl class="fields">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+      ${item ? `<h2 class="group-title">Your notes</h2><ul class="list">${itemRow(item)}</ul>` : ''}
+      ${near.length && p.area !== 'prac' ? `<h2 class="group-title">Also in this area</h2><ul class="list">${near.map((q) => poiRow(q)).join('')}</ul>` : ''}`;
+  }
+
+  function mapMatches(p) {
+    if (!mapFilter.cats.has(p.cat)) return false;
+    if (mapFilter.local && !p.local) return false;
+    const q = mapFilter.q.trim().toLowerCase();
+    return !q || (p.name + ' ' + p.zh + ' ' + (p.desc || '')).toLowerCase().includes(q);
+  }
+  function screenPlaces() {
+    const chips = Object.entries(CAT).map(([k, [label, color]]) =>
+      `<button class="chip" aria-pressed="${mapFilter.cats.has(k)}" data-mcat="${k}"><span class="cat-dot" style="background:${color}" aria-hidden="true"></span>${esc(label)}</button>`).join('');
+    return `<h1 class="screen-title">Map</h1>
+      <div class="search"><label class="vh" for="map-q">Search places</label><input id="map-q" type="search" placeholder="Search ${G.pois.length} places" value="${esc(mapFilter.q)}" autocomplete="off" enterkeyhint="search"></div>
+      <div class="chip-row" role="group" aria-label="Show on the map">
+        <button class="chip" aria-pressed="${mapFilter.local}" data-mlocal>Local picks only</button>
+        <button class="chip" data-mall>${mapFilter.cats.size ? 'Hide all' : 'Show all'}</button>${chips}</div>
+      <div class="leaf tall" id="leaf" role="img" aria-label="Map of all places"></div>
+      <div class="actions" style="margin:0 0 12px"><button class="btn secondary" data-fit>Show all pins</button><button class="btn quiet" data-locate>Where am I</button></div>
+      <h2 class="group-title" id="map-count" aria-live="polite"></h2>
+      <ul class="list" id="map-list"></ul>`;
+  }
+  function fillPlacesList() {
+    const list = $('#map-list');
+    if (!list) return;
+    const ps = G.pois.filter(mapMatches).filter((p) => p.cat !== 'district');
+    $('#map-count').textContent = ps.length ? `${ps.length} places` : 'No places match';
+    list.innerHTML = ps.map((p) => poiRow(p, { button: true, sub: [CAT[p.cat][0], AREA[p.area] && p.area !== 'prac' ? AREA[p.area].name : ''].filter(Boolean).join(' · ') })).join('');
+  }
+
+  /* One map factory for every screen: Mapbox online, OpenStreetMap offline or as fallback. */
+  function makeMap(el) {
+    const m = L.map(el, { zoomControl: true, tap: false });
+    m.attributionControl.setPrefix(false);
+    const osm = () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, crossOrigin: true,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+    });
+    const token = mapboxToken();
+    if (token && /^pk\.[\w.-]+$/.test(token) && navigator.onLine) {
+      const mb = L.tileLayer(`https://api.mapbox.com/styles/v1/${MAPBOX_STYLE}/tiles/512/{z}/{x}/{y}@2x?access_token=${token}`, {
+        tileSize: 512, zoomOffset: -1, maxZoom: 19,
+        attribution: '&copy; <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> <a href="https://www.mapbox.com/map-feedback/" target="_blank" rel="noopener">Improve this map</a>',
+      }).addTo(m);
+      let fails = 0, loaded = 0;
+      mb.on('tileload', () => { loaded++; });
+      mb.on('tileerror', () => { if (++fails === 3 && !loaded) { m.removeLayer(mb); osm().addTo(m); } });
+    } else osm().addTo(m);
+    return m;
+  }
+  const hotelBase = () => inSec('days').find((d) => d.kind === 'base' && Array.isArray(d.ll));
+  function poiPopup(p) {
+    const ll = poiLL(p);
+    return `<strong>${esc(p.name)}</strong><br><span class="zh" lang="zh-CN">${esc(p.zh)}</span>${p.desc ? `<br>${esc(p.desc)}` : ''}${p.cat !== 'district' ? `<br><a href="#/p/${esc(p.id)}">Details</a>${ll ? ` · <a href="${esc(appleUrl(ll, p.zh || p.name))}" target="_blank" rel="noopener">Directions</a>` : ''}` : ''}`;
+  }
+  function poiMarker(p) {
+    const ll = poiLL(p);
+    if (p.cat === 'district') return L.marker(ll, { icon: L.divIcon({ className: 'district-label', html: `<span>${esc(p.name)}</span>`, iconSize: null }), interactive: false, keyboard: false });
+    return L.circleMarker(ll, { radius: p.local ? 9 : 7, color: '#fff', weight: 2, fillColor: CAT[p.cat][1], fillOpacity: 1 }).bindPopup(poiPopup(p));
+  }
+  let pmarks = {};
+  function addHotel(m) {
+    const base = hotelBase();
+    if (base) L.marker(base.ll, { icon: L.divIcon({ className: 'pin base', html: '<span>宿</span>', iconSize: [30, 30], iconAnchor: [15, 15] }), title: 'Hotel', zIndexOffset: 500 }).bindPopup('<strong>Hotel</strong>').addTo(m);
+    return base;
+  }
+  function drawPlaces(focusId) {
+    if (!lmap) return;
+    Object.values(pmarks).forEach((mk) => lmap.removeLayer(mk));
+    pmarks = {};
+    G.pois.filter((p) => poiLL(p) && mapMatches(p)).forEach((p) => { pmarks[p.id] = poiMarker(p).addTo(lmap); });
+    lmarks = Object.values(pmarks).filter((mk) => mk.getLatLng);
+    fillPlacesList();
+    if (focusId && pmarks[focusId]) { lmap.setView(pmarks[focusId].getLatLng(), 16); pmarks[focusId].openPopup(); }
+  }
+  function initPlacesMap(focusId) {
+    const el = $('#leaf');
+    if (!el || !window.L) { fillPlacesList(); return; }
+    lmap = makeMap(el);
+    addHotel(lmap);
+    lmap.setView([39.915, 116.40], 12);
+    drawPlaces(focusId);
+  }
+  function initAreaMap(id) {
+    const el = $('#leaf');
+    if (!el || !window.L) return;
+    lmap = makeMap(el);
+    const ps = G.pois.filter((p) => p.area === id && poiLL(p));
+    lmarks = ps.map((p) => poiMarker(p).addTo(lmap));
+    if (lmarks.length) lmap.fitBounds(L.latLngBounds(ps.map(poiLL)), { padding: [28, 28], maxZoom: 16 });
+  }
+  function focusPoi(id) {
+    const mk = pmarks[id];
+    if (!mk || !lmap) return;
+    $('#leaf').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    lmap.flyTo(mk.getLatLng(), 16, { duration: 0.6 });
+    setTimeout(() => mk.openPopup(), 650);
+  }
+
+  function screenMore() {
+    const hotel = inSec('hotel')[0];
+    return `<h1 class="screen-title">More</h1>
+      <a class="sos-card" href="#/help"><span class="sos-num">110 · 120</span><span><strong>Emergency and help</strong><span class="sub">Police, ambulance, embassy, hospitals</span></span></a>
+      <h2 class="group-title">Your trip</h2>
+      <ul class="list">
+        ${linkRow('#/trip', 'Bookings and documents', 'Tickets, flights, hotel, passports, packing')}
+        ${hotel ? linkRow('#/i/' + hotel.id, 'Hotel address', 'Show it to a driver') : ''}
+      </ul>
+      <h2 class="group-title">Getting around</h2>
+      <ul class="list">
+        ${linkRow('#/move', 'Getting around', 'Arrival, departure, stations, taxi phrases')}
+        ${linkRow('#/s/phrases', 'Taxi phrases', 'Show them on screen')}
+        ${linkRow('#/map', 'Subway map', 'The lines you are likely to use')}
+      </ul>
+      <h2 class="group-title">This app</h2>
+      <ul class="list">${linkRow('#/settings', 'Trip dates, backup and updates', 'Load your files, save a copy, check for updates')}</ul>`;
   }
 
   function screenSettings() {
     return `
-      <div class="topbar"><button class="btn-text back" data-back="help">Back</button></div>
+      <div class="topbar"><button class="btn-text back" data-back="more">More</button></div>
       <h1 class="screen-title">This app</h1>
       <h2 class="group-title" style="margin-top:0">Trip dates</h2>
       <div class="form-group">
@@ -591,10 +820,10 @@
   /* ================= Router ================= */
   const TABS = [
     ['today', 'Today', '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'],
-    ['trip', 'Trip', '<path d="M4 8.5h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M14 8.5v10" stroke-dasharray="2 2"/>'],
-    ['explore', 'Explore', '<path d="M3 10h18L12 4z"/><path d="M5 10v9h14v-9M9.5 19v-5h5v5"/>'],
-    ['move', 'Move', '<rect x="6" y="3.5" width="12" height="13" rx="3"/><path d="M6 10.5h12M9 20l1.5-3.5M15 20l-1.5-3.5"/><circle cx="9.5" cy="13.5" r=".8"/><circle cx="14.5" cy="13.5" r=".8"/>'],
-    ['help', 'Help', '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/>'],
+    ['plan', 'Days', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'],
+    ['places', 'Map', '<path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>'],
+    ['guide', 'Guide', '<path d="M3 10h18L12 4z"/><path d="M5 10v9h14v-9M9.5 19v-5h5v5"/>'],
+    ['more', 'More', '<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>'],
   ];
   function route() {
     const h = location.hash.replace(/^#\/?/, '');
@@ -603,12 +832,12 @@
   }
   function activeTab(r) {
     if (TABS.some((t) => t[0] === r.a)) return r.a;
-    if (r.a === 'map' || r.a === 'plan') return 'move';
-    if (r.a === 'settings') return 'help';
-    if (r.a === 's') return (SECTIONS[r.b] || {}).back || 'today';
-    if (r.a === 'i') { const it = byId(r.b); return it ? (SECTIONS[it.sec] || {}).back : 'today'; }
-    return 'today';
+    if (['area', 'p', 'explore'].includes(r.a)) return 'guide';
+    if (r.a === 'i') { const it = byId(r.b); if (it && it.sec === 'places') return 'guide'; }
+    if (r.a === 's' && r.b === 'places') return 'guide';
+    return 'more';
   }
+
 
   let clockTimer = null;
   function render(scrollTop = true) {
@@ -624,10 +853,15 @@
       case 'i': html = screenItem(r.b); break;
       case 'map': html = screenMap(); break;
       case 'plan': html = screenPlan(r.b); break;
+      case 'places': html = screenPlaces(); break;
+      case 'guide': html = screenGuide(); break;
+      case 'area': html = screenArea(r.b); break;
+      case 'p': html = screenPoi(r.b); break;
+      case 'more': html = screenMore(); break;
       case 'settings': html = screenSettings(); break;
       default: html = screenNotFound();
     }
-    if (lmap) { lmap.remove(); lmap = null; lmarks = []; }
+    if (lmap) { lmap.remove(); lmap = null; lmarks = []; pmarks = {}; }
     $('#app').innerHTML = html;
     const tab = activeTab(r);
     $('#tabbar').innerHTML = TABS.map(([k, label, icon]) =>
@@ -635,6 +869,8 @@
     document.title = 'Beijing';
     if (r.a === 'i') { const it = byId(r.b); if (it && it.kind === 'photo') fillPhoto(it.id); }
     if (r.a === 'plan') initPlanMap(r.b);
+    if (r.a === 'places') initPlacesMap(r.b);
+    if (r.a === 'area') initAreaMap(r.b);
     if (scrollTop) window.scrollTo(0, 0);
     clearInterval(clockTimer);
     if (r.a === 'today') clockTimer = setInterval(() => { if (!document.querySelector('.sheet-backdrop')) render(false); }, 30000);
@@ -914,6 +1150,17 @@
     const tog = t.closest('[data-toggle]');
     if (tog) { const it = byId(tog.dataset.toggle); it.done = !it.done; save(); render(false); return; }
     if (t.closest('[data-packedit]')) { packEdit = !packEdit; render(false); return; }
+    const gtab = t.closest('[data-gtab]');
+    if (gtab) { guideTab = gtab.dataset.gtab; render(false); return; }
+    const showzh = t.closest('[data-showzh]');
+    if (showzh) { showCard({ zh: showzh.dataset.showzh, title: showzh.dataset.showlatin, sec: 'x' }); return; }
+    const mcat = t.closest('[data-mcat]');
+    if (mcat) { const c = mcat.dataset.mcat; mapFilter.cats.has(c) ? mapFilter.cats.delete(c) : mapFilter.cats.add(c); mcat.setAttribute('aria-pressed', mapFilter.cats.has(c)); drawPlaces(); return; }
+    if (t.closest('[data-mall]')) { mapFilter.cats = new Set(mapFilter.cats.size ? [] : Object.keys(CAT).filter((k) => k !== 'district')); render(false); return; }
+    const mloc = t.closest('[data-mlocal]');
+    if (mloc) { mapFilter.local = !mapFilter.local; mloc.setAttribute('aria-pressed', mapFilter.local); drawPlaces(); return; }
+    const pf = t.closest('[data-poi-focus]');
+    if (pf) { focusPoi(pf.dataset.poiFocus); return; }
     const plan = t.closest('[data-plan]');
     if (plan) {
       state.trip.planVer = plan.dataset.plan.split('-')[0]; save();
@@ -964,6 +1211,10 @@
       if (s && en && s <= en) { state.trip.start = s; state.trip.end = en; save(); toast('Trip dates saved'); }
       else toast('The last day must be after the first day.');
     }
+  });
+
+  document.addEventListener('input', (e) => {
+    if (e.target.id === 'map-q') { mapFilter.q = e.target.value; drawPlaces(); }
   });
 
   window.addEventListener('hashchange', () => { sessionStorage.setItem('bj-nav', '1'); packEdit = false; render(); });

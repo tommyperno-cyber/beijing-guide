@@ -3,7 +3,7 @@
    version number, only items the phone has never seen are added: edits and
    deletions made on the phone are never overwritten. */
 window.SEED = {
-  version: 2,
+  version: 3,
   trip: {
     start: '',
     end: '',
@@ -159,6 +159,12 @@ window.SEED = {
     { id: 'prep-power', sec: 'prep', title: 'Power banks on flights', sub: 'Keep it in hand luggage',
       fields: [['3C mark', 'Required on flights inside China; the rule for international flights is unclear'], ['Safe choice', 'Bring a power bank with the 3C mark and a clear capacity label'], ['On board', 'Do not charge from it during Chinese flights']],
       body: 'Ask Air China at check-in if you are unsure.' },
+
+    { id: 'prep-workshops', sec: 'prep', title: 'Contact the two workshops', sub: 'Paper at Gulou, tea ceremony at 798',
+      fields: [['Paper and print', '鼓楼古法造纸 甲马拓印: find the organiser on Xiaohongshu'], ['Tea ceremony', '水如书院 Shui Ru Academy: they say they have an English interpreter']],
+      body: 'Neither can be booked online, so message them a few days ahead. See Guide for both.' },
+    { id: 'prep-food', sec: 'prep', title: 'Pick restaurant branches on Amap', sub: 'Check hours, menu and queue',
+      fields: [], body: 'Most recommended restaurants have several branches. On the day, search the Chinese name in Amap and pick the nearest.' },
 
     /* ---------- Good to know ---------- */
     { id: 'know-scam', sec: 'know', title: 'Tea house and art scams', sub: 'Near Wangfujing, Tiananmen and Qianmen',
