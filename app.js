@@ -4,7 +4,7 @@
   const SEED = window.SEED;
   const KEY = 'bj-guide-data';
   const BJ = 'Asia/Shanghai'; // Beijing time, UTC+8 all year
-  const APP_VERSION = '1.2.0';
+  const APP_VERSION = '1.2.1';
 
   /* ================= Storage ================= */
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -825,7 +825,10 @@
     if (parsed && parsed.app === 'beijing-guide' && parsed.kind === 'items' && Array.isArray(parsed.items)) { await importItems(parsed); return; }
     if (!parsed || parsed.app !== 'beijing-guide' || !parsed.state || !Array.isArray(parsed.state.items)) { toast('That file is not a backup from this app.'); return; }
     if (!confirm('Replace everything in the app with this backup?')) return;
+    // Day plans come from a separate itinerary file: keep them if the backup has none.
+    const keepDays = parsed.state.items.some((i) => i.sec === 'days') ? [] : state.items.filter((i) => i.sec === 'days');
     state = parsed.state;
+    state.items = state.items.concat(keepDays);
     save();
     load(); // also adds any newer guide content
     try {
