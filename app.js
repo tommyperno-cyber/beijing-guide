@@ -4,7 +4,7 @@
   const SEED = window.SEED;
   const KEY = 'bj-guide-data';
   const BJ = 'Asia/Shanghai'; // Beijing time, UTC+8 all year
-  const APP_VERSION = '1.3.0';
+  const APP_VERSION = '1.3.1';
 
   /* ================= Storage ================= */
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -821,10 +821,13 @@
     const incoming = parsed.items.filter((x) => x && x.id && SECTIONS[x.sec]);
     if (!incoming.length) { toast('That file has nothing this app can use.'); return; }
     let added = 0, updated = 0;
+    const have = incoming.filter((it) => state.items.some((x) => x.id === it.id));
+    // One question for a whole file of updates, not one per item.
+    const replaceAll = have.length > 1 && confirm(`You already have ${have.length} of these items. Replace them with the versions in this file?`);
     for (const it of incoming) {
       const i = state.items.findIndex((x) => x.id === it.id);
       if (i >= 0) {
-        if (!confirm(`You already have "${state.items[i].title}". Replace it with the version you received?`)) continue;
+        if (have.length > 1 ? !replaceAll : !confirm(`You already have "${state.items[i].title}". Replace it with the version you received?`)) continue;
         state.items[i] = it; updated++;
       } else { state.items.push(it); added++; }
       state.deleted = state.deleted.filter((d) => d !== it.id);
