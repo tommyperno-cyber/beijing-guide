@@ -4,7 +4,7 @@
   const SEED = window.SEED;
   const KEY = 'bj-guide-data';
   const BJ = 'Asia/Shanghai'; // Beijing time, UTC+8 all year
-  const APP_VERSION = '1.1.0';
+  const APP_VERSION = '1.2.0';
 
   /* ================= Storage ================= */
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -175,6 +175,7 @@
     info: { title: 'Power and weather', add: 'Add a note', back: 'help' },
     prep: { title: 'Before you go', add: 'Add a to-do', back: 'trip' },
     know: { title: 'Good to know', add: 'Add a tip', back: 'help' },
+    days: { title: 'Day by day', add: 'Add a day', back: 'move' },  // Loaded from your private itinerary file
   };
   const STATUS = { todo: 'To book', booked: 'Booked', done: 'Used' };
   const CATS = { sights: 'Sights', wall: 'Great Wall', night: 'Evenings', food: 'Food' };
@@ -246,6 +247,8 @@
     const pack = inSec('pack');
     const left = pack.filter((p) => !p.done).length;
     if ((!hasDates || toStart > 0) && pack.length) cards.push({ href: '#/s/pack', title: left ? `${left} things left to pack` : 'Everything is packed', sub: `${pack.length - left} of ${pack.length} done`, cls: left ? '' : 'ok', rank: 4 });
+    const todayPlan = planDays(state.trip.planVer).find((d) => d.date === today);
+    if (todayPlan) cards.push({ href: '#/plan', title: 'Today on the map', sub: todayPlan.title, cls: '', rank: 0 });
     cards.sort((a, b) => a.rank - b.rank || (a.at || 0) - (b.at || 0));
 
     const hotel = inSec('hotel')[0];
@@ -315,6 +318,7 @@
       <ul class="list">
         ${linkRow('#/s/arrival', 'Arrival day', state.trip.arrivalLink || 'Airport to hotel')}
         ${linkRow('#/s/departure', 'Departure day', state.trip.departureLink || 'Hotel to airport')}
+        ${linkRow('#/plan', 'Day by day map', 'Each day of your plan on a real map')}
         ${linkRow('#/map', 'Subway map', 'The lines you are likely to use')}
       </ul>
       <h2 class="group-title">Stations and tips</h2>
@@ -469,6 +473,73 @@
     </svg>`;
   }
 
+  /* ================= Day by day map ================= */
+  /* Days come from the private itinerary file (sec 'days'), never from this
+     public repo. Each day: { ver, date, title, stops: [{ t, title, zh, ll: [lat, lng], note }] }.
+     One item with kind 'base' marks the hotel. */
+  let lmap = null, lmarks = [];
+  const planDays = (ver) => inSec('days').filter((d) => Array.isArray(d.stops) && (!ver || d.ver === ver)).sort((a, b) => (a.date > b.date ? 1 : -1));
+  function planPick(b) {
+    const all = planDays();
+    const vers = [...new Set(all.map((d) => d.ver))].sort();
+    let [ver, n] = (b || '').split('-');
+    if (!vers.includes(ver)) ver = vers.includes(state.trip.planVer) ? state.trip.planVer : vers[0];
+    const days = planDays(ver);
+    let i = parseInt(n, 10) - 1;
+    if (isNaN(i) || !days[i]) { i = days.findIndex((d) => d.date === bjToday()); if (i < 0) i = 0; }
+    return { vers, ver, days, i, day: days[i] };
+  }
+  function screenPlan(b) {
+    const head = `<div class="topbar"><button class="btn-text back" data-back="move">Back</button></div><h1 class="screen-title">Day by day</h1>`;
+    const p = planPick(b);
+    if (!p.day) return `${head}<div class="empty-state">Load your itinerary file to see each day on the map.<br><br><a href="#/settings">Go to This app, then Load a backup or shared item</a></div>`;
+    const short = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); return fmt(new Date(Date.UTC(y, m - 1, d, 4)), { weekday: 'short', day: 'numeric' }, BJ); };
+    const vers = p.vers.length > 1 ? `<div class="segmented" role="tablist" aria-label="Version">${p.vers.map((v) => `<button role="tab" aria-selected="${v === p.ver}" data-plan="${esc(v)}-${p.i + 1}">${esc((inSec('days').find((d) => d.ver === v && d.verName) || {}).verName || 'Version ' + v)}</button>`).join('')}</div>` : '';
+    const chips = p.days.map((d, i) => `<button data-plan="${esc(p.ver)}-${i + 1}" aria-current="${i === p.i}">${esc(short(d.date))}</button>`).join('');
+    const stops = p.day.stops.map((s, i) => `<li><button class="row" data-stop="${i}"><span class="step" aria-hidden="true">${i + 1}</span><span class="main"><span class="title">${esc(s.title)}${s.zh ? `<span class="zh-inline" translate="no">${esc(s.zh)}</span>` : ''}</span>${s.t || s.note ? `<span class="sub">${esc([s.t, s.note].filter(Boolean).join(' · '))}</span>` : ''}</span></button></li>`).join('');
+    return `${head}${vers}
+      <div class="day-strip" id="day-strip">${chips}</div>
+      <h2 class="group-title" style="margin-top:4px">${esc(prettyDate(p.day.date))} · ${esc(p.day.title)}</h2>
+      <div class="leaf" id="leaf" aria-label="Map of the day"></div>
+      <div class="actions" style="margin:0 0 12px"><button class="btn secondary" data-fit>Whole day</button><button class="btn quiet" data-locate>Where am I</button></div>
+      ${p.day.stops.length ? `<ul class="list">${stops}</ul>` : ''}
+      ${p.day.body ? `<div class="body-text">${renderBody(p.day.body)}</div>` : ''}
+      <p class="group-note">Dashed lines join the stops in order; they are not walking routes. Tap a stop to find it on the map. The map needs a connection; places you have already looked at also work offline.</p>`;
+  }
+  function planFit() {
+    if (!lmap || !lmarks.length) return;
+    lmap.fitBounds(L.latLngBounds(lmarks.map((m) => m.getLatLng())), { padding: [36, 36], maxZoom: 16 });
+  }
+  function initPlanMap(b) {
+    const el = $('#leaf');
+    if (!el) return;
+    if (!window.L) { el.innerHTML = '<div class="empty-state">The map could not load.</div>'; return; }
+    const p = planPick(b);
+    const strip = $('#day-strip [aria-current="true"]');
+    if (strip) strip.scrollIntoView({ block: 'nearest', inline: 'center' });
+    lmap = L.map(el, { zoomControl: true, tap: false });
+    lmap.attributionControl.setPrefix(false);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, crossOrigin: true,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+    }).addTo(lmap);
+    const pin = (html, cls) => L.divIcon({ className: 'pin' + (cls ? ' ' + cls : ''), html, iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14] });
+    const apple = (s) => `https://maps.apple.com/?daddr=${s.ll[0]},${s.ll[1]}&q=${encodeURIComponent(s.zh || s.title)}`;
+    const pop = (s) => `<strong>${esc(s.title)}</strong>${s.zh ? `<br><span class="zh" lang="zh-CN">${esc(s.zh)}</span>` : ''}${s.t || s.note ? `<br>${esc([s.t, s.note].filter(Boolean).join(' · '))}` : ''}<br><a href="${esc(apple(s))}" target="_blank" rel="noopener">Directions in Apple Maps</a>`;
+    const stops = p.day.stops.filter((s) => Array.isArray(s.ll));
+    lmarks = stops.map((s, i) => L.marker(s.ll, { icon: pin(`<span>${i + 1}</span>`), title: s.title }).bindPopup(pop(s)).addTo(lmap));
+    const base = inSec('days').find((d) => d.kind === 'base' && Array.isArray(d.ll));
+    const path = stops.map((s) => s.ll);
+    if (base) {
+      L.marker(base.ll, { icon: pin('<span>宿</span>', 'base'), title: base.title, zIndexOffset: -100 }).bindPopup(pop(base)).addTo(lmap);
+      if (p.day.fromBase !== false) path.unshift(base.ll);
+      if (p.day.toBase !== false) path.push(base.ll);
+      lmarks.push(L.marker(base.ll)); // keeps the hotel inside the starting view
+    }
+    if (path.length > 1) L.polyline(path, { color: '#A3261E', weight: 3, opacity: 0.8, dashArray: '6 8' }).addTo(lmap);
+    if (lmarks.length) planFit(); else lmap.setView([39.9087, 116.3975], 12);
+  }
+
   function screenSettings() {
     return `
       <div class="topbar"><button class="btn-text back" data-back="help">Back</button></div>
@@ -515,7 +586,7 @@
   }
   function activeTab(r) {
     if (TABS.some((t) => t[0] === r.a)) return r.a;
-    if (r.a === 'map') return 'move';
+    if (r.a === 'map' || r.a === 'plan') return 'move';
     if (r.a === 'settings') return 'help';
     if (r.a === 's') return (SECTIONS[r.b] || {}).back || 'today';
     if (r.a === 'i') { const it = byId(r.b); return it ? (SECTIONS[it.sec] || {}).back : 'today'; }
@@ -535,15 +606,18 @@
       case 's': html = screenSection(r.b); break;
       case 'i': html = screenItem(r.b); break;
       case 'map': html = screenMap(); break;
+      case 'plan': html = screenPlan(r.b); break;
       case 'settings': html = screenSettings(); break;
       default: html = screenNotFound();
     }
+    if (lmap) { lmap.remove(); lmap = null; lmarks = []; }
     $('#app').innerHTML = html;
     const tab = activeTab(r);
     $('#tabbar').innerHTML = TABS.map(([k, label, icon]) =>
       `<a href="#/${k}"${k === tab ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>${label}</a>`).join('');
     document.title = 'Beijing';
     if (r.a === 'i') { const it = byId(r.b); if (it && it.kind === 'photo') fillPhoto(it.id); }
+    if (r.a === 'plan') initPlanMap(r.b);
     if (scrollTop) window.scrollTo(0, 0);
     clearInterval(clockTimer);
     if (r.a === 'today') clockTimer = setInterval(() => { if (!document.querySelector('.sheet-backdrop')) render(false); }, 30000);
@@ -817,6 +891,24 @@
     const tog = t.closest('[data-toggle]');
     if (tog) { const it = byId(tog.dataset.toggle); it.done = !it.done; save(); render(false); return; }
     if (t.closest('[data-packedit]')) { packEdit = !packEdit; render(false); return; }
+    const plan = t.closest('[data-plan]');
+    if (plan) {
+      state.trip.planVer = plan.dataset.plan.split('-')[0]; save();
+      history.replaceState(null, '', '#/plan/' + plan.dataset.plan); render(false); return;
+    }
+    const stop = t.closest('[data-stop]');
+    if (stop && lmap) {
+      const m = lmarks[+stop.dataset.stop];
+      if (m) { $('#leaf').scrollIntoView({ behavior: 'smooth', block: 'center' }); lmap.flyTo(m.getLatLng(), 16, { duration: 0.6 }); setTimeout(() => m.openPopup(), 650); }
+      return;
+    }
+    if (t.closest('[data-fit]')) { planFit(); return; }
+    if (t.closest('[data-locate]') && lmap) {
+      lmap.once('locationfound', (ev) => { L.circleMarker(ev.latlng, { radius: 8, color: '#fff', weight: 3, fillColor: '#1A73E8', fillOpacity: 1 }).addTo(lmap); lmap.flyTo(ev.latlng, 16); });
+      lmap.once('locationerror', () => toast('Location is off. Allow it in Settings to see where you are.'));
+      lmap.locate({ enableHighAccuracy: true, timeout: 10000 });
+      return;
+    }
     if (t.closest('[data-zoom]')) { $('#map').classList.toggle('zoomed'); return; }
     if (t.closest('[data-export]')) { exportBackup(); return; }
     const share = t.closest('[data-share]');
