@@ -4,7 +4,7 @@
   const SEED = window.SEED;
   const KEY = 'bj-guide-data';
   const BJ = 'Asia/Shanghai'; // Beijing time, UTC+8 all year
-  const APP_VERSION = '1.2.1';
+  const APP_VERSION = '1.3.0';
 
   /* ================= Storage ================= */
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -478,6 +478,11 @@
      public repo. Each day: { ver, date, title, stops: [{ t, title, zh, ll: [lat, lng], note }] }.
      One item with kind 'base' marks the hotel. */
   let lmap = null, lmarks = [];
+  /* Mapbox public token (pk.…), read from the private itinerary file (the
+     'base' day item, field mapbox), so it never sits in this public repo.
+     None = OpenStreetMap only. */
+  const mapboxToken = () => ((inSec('days').find((d) => d.kind === 'base') || {}).mapbox || '');
+  const MAPBOX_STYLE = 'mapbox/streets-v12';
   const planDays = (ver) => inSec('days').filter((d) => Array.isArray(d.stops) && (!ver || d.ver === ver)).sort((a, b) => (a.date > b.date ? 1 : -1));
   function planPick(b) {
     const all = planDays();
@@ -519,10 +524,22 @@
     if (strip) strip.scrollIntoView({ block: 'nearest', inline: 'center' });
     lmap = L.map(el, { zoomControl: true, tap: false });
     lmap.attributionControl.setPrefix(false);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const osm = () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19, crossOrigin: true,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-    }).addTo(lmap);
+    });
+    /* Mapbox (English labels) when online; OpenStreetMap when offline, or if
+       Mapbox fails, since only OpenStreetMap tiles are kept for offline use. */
+    const MAPBOX_TOKEN = mapboxToken();
+    if (MAPBOX_TOKEN && /^pk\.[\w.-]+$/.test(MAPBOX_TOKEN) && navigator.onLine) {
+      const mb = L.tileLayer(`https://api.mapbox.com/styles/v1/${MAPBOX_STYLE}/tiles/512/{z}/{x}/{y}@2x?access_token=${MAPBOX_TOKEN}`, {
+        tileSize: 512, zoomOffset: -1, maxZoom: 19,
+        attribution: '&copy; <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> <a href="https://www.mapbox.com/map-feedback/" target="_blank" rel="noopener">Improve this map</a>',
+      }).addTo(lmap);
+      let fails = 0, loaded = 0;
+      mb.on('tileload', () => { loaded++; });
+      mb.on('tileerror', () => { if (++fails === 3 && !loaded && lmap) { lmap.removeLayer(mb); osm().addTo(lmap); } });
+    } else osm().addTo(lmap);
     const pin = (html, cls) => L.divIcon({ className: 'pin' + (cls ? ' ' + cls : ''), html, iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14] });
     const apple = (s) => `https://maps.apple.com/?daddr=${s.ll[0]},${s.ll[1]}&q=${encodeURIComponent(s.zh || s.title)}`;
     const pop = (s) => `<strong>${esc(s.title)}</strong>${s.zh ? `<br><span class="zh" lang="zh-CN">${esc(s.zh)}</span>` : ''}${s.t || s.note ? `<br>${esc([s.t, s.note].filter(Boolean).join(' · '))}` : ''}<br><a href="${esc(apple(s))}" target="_blank" rel="noopener">Directions in Apple Maps</a>`;
