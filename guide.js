@@ -65,6 +65,14 @@ window.GUIDE = {
 }
 ],
 "pois":[
+{"id":"baorui","name":"Baorui Mending Roubing","zh":"宝瑞门钉肉饼","cat":"food","area":"a3","ll":[39.9262,116.4172],"desc":"Mending roubing: small round “door-nail” pies filled with juicy beef or lamb, with millet porridge and cold side dishes. Eat them hot and bite carefully: they squirt.","price":"30–60 per person","how":"Pin is approximate: search the Chinese name on Amap for the exact door.","mine":1},
+{"id":"daoxiangcun","name":"Beijing Daoxiangcun (Dongsi)","zh":"北京稻香村 东四店","cat":"shop","area":"a3","ll":[39.9248,116.4173],"desc":"Historic bakery of traditional Beijing pastries: the eight-piece box (京八件), date-flower pastries (枣花酥), ox-tongue cakes (牛舌饼). Takeaway counter, good for gifts.","price":"20–100","how":"Pin is approximate: search the Chinese name on Amap for the exact door.","mine":1},
+{"id":"baikui","name":"Baikui Laohao Fanzhuang","zh":"白魁老号饭庄","cat":"food","area":"a3","ll":[39.9286,116.4171],"desc":"Time-honoured halal (Hui Muslim) restaurant by Longfusi: famous for braised lamb (烧羊肉) and Beijing snacks such as pea cake (豌豆黄) and aiwowo rice cakes (艾窝窝).","price":"60–120 per person","how":"Pin is approximate: search the Chinese name on Amap for the exact door.","mine":1},
+{"id":"wangji","name":"Wangji Chaogan (Dongsi Shitiao)","zh":"王记炒肝","cat":"food","area":"a2","ll":[39.9322,116.4185],"desc":"Chaogan: thick garlicky stew of pork liver and intestine, eaten at breakfast with small steamed baozi. A real old-Beijing breakfast.","price":"15–35 per person","how":"Chinese name to confirm. Pin is approximate: search the Chinese name on Amap for the exact door.","mine":1},
+{"id":"xiaoyan","name":"Xiaoyan Pancake (Dongzhimen)","zh":"小燕煎饼","cat":"food","area":"a2","ll":[39.94,116.4268],"desc":"Most likely jianbing: the egg crêpe with a crispy cracker, sauce and herbs, Beijing's street breakfast. Usually a small window open in the morning.","price":"10–20","how":"Chinese name to confirm. Pin is approximate: search the Chinese name on Amap for the exact door.","mine":1},
+{"id":"menkuang","name":"Menkuang Hutong Bainian Luzhu","zh":"门框胡同百年卤煮","cat":"food","area":"a4","ll":[39.8953,116.3895],"desc":"Luzhu huoshao: pork intestine and lung with bread and tofu in a rich dark broth. A strong old-Beijing classic, for adventurous eaters. The original is in Menkuang Hutong, Dashilan; other branches use the same name.","price":"30–60 per person","how":"In Menkuang Hutong, off Dashilan street","mine":1},
+{"id":"jinxiaoguan","name":"Jinxiaoguan (Anzhen)","zh":"锦小馆 安贞店","cat":"food","area":"food","ll":[39.9707,116.3941],"desc":"The Anzhen branch, north of the 3rd Ring. I could not confirm what it serves: check the menu on Dianping or Amap before going.","how":"Anzhen Xili, north 3rd Ring (Chaoyang)","mine":1},
+{"id":"zengshengkui","name":"Zengshengkui snack bar","zh":"","cat":"food","area":"food","ll":null,"desc":"A snack bar, so likely old-Beijing snacks. I could not find its Chinese name, address or menu.","how":"No address found: search the name you saw on Amap or Dianping","mine":1},
 {
 "id":"drum",
 "name":"Drum and Bell Towers",
@@ -200,7 +208,7 @@ window.GUIDE = {
 39.9367,
 116.3917
 ],
-"desc":"Zhajiangmian: noodles with fermented soybean and pork sauce.",
+"desc":"Zhajiangmian: noodles with fermented soybean and pork sauce.","mine":1,
 "price":"25–60 per person",
 "local":1
 },

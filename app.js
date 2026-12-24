@@ -4,7 +4,7 @@
   const SEED = window.SEED;
   const KEY = 'bj-guide-data';
   const BJ = 'Asia/Shanghai'; // Beijing time, UTC+8 all year
-  const APP_VERSION = '2.0.0';
+  const APP_VERSION = '2.1.0';
 
   /* ================= Storage ================= */
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -592,14 +592,16 @@
   const appleUrl = (ll, label) => `https://maps.apple.com/?daddr=${ll[0]},${ll[1]}&q=${encodeURIComponent(label)}`;
   const dot = (cat) => `<span class="cat-dot" style="background:${(CAT[cat] || CAT.sight)[1]}" aria-hidden="true"></span>`;
   const localBadge = '<span class="badge local">Local pick</span>';
+  const mineBadge = '<span class="badge mine">Your find</span>';
+  const badges = (p) => (p.local ? ' ' + localBadge : '') + (p.mine ? ' ' + mineBadge : '');
   let guideTab = 'areas';
-  const mapFilter = { cats: new Set(Object.keys(CAT).filter((k) => k !== 'district')), local: false, q: '' };  // map tiles already name districts
+  const mapFilter = { cats: new Set(Object.keys(CAT).filter((k) => k !== 'district')), local: false, mine: false, q: '' };  // map tiles already name districts
 
   function poiRow(p, opts = {}) {
     const sub = opts.sub != null ? opts.sub : [CAT[p.cat] && CAT[p.cat][0], p.price].filter(Boolean).join(' · ');
     const attrs = opts.button ? `button class="row" data-poi-focus="${esc(p.id)}"` : `a class="row" href="#/p/${esc(p.id)}"`;
     const tag = opts.button ? 'button' : 'a';
-    return `<li><${attrs}>${dot(p.cat)}<span class="main"><span class="title">${esc(p.name)}${p.local ? ' ' + localBadge : ''}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span>${opts.button ? '' : '<span class="chev" aria-hidden="true">›</span>'}</${tag}></li>`;
+    return `<li><${attrs}>${dot(p.cat)}<span class="main"><span class="title">${esc(p.name)}${badges(p)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span>${opts.button ? '' : '<span class="chev" aria-hidden="true">›</span>'}</${tag}></li>`;
   }
 
   function screenGuide() {
@@ -618,7 +620,7 @@
         <h2 class="group-title">Practical</h2>
         <ul class="list">${linkRow('#/area/prac', 'Stations, hospitals and more', 'Subway, airport, hospitals, embassy, tax refund')}</ul>`;
     } else if (guideTab === 'food') {
-      const eat = G.pois.filter((p) => p.cat === 'food' || p.cat === 'drink').sort((a, b) => (b.local || 0) - (a.local || 0));
+      const eat = G.pois.filter((p) => p.cat === 'food' || p.cat === 'drink' || p.mine).sort((a, b) => ((b.mine || 0) * 2 + (b.local || 0)) - ((a.mine || 0) * 2 + (a.local || 0)));
       const zhRow = (d, kind) => `<li><button class="row" data-showzh="${esc(d.zh)}" data-showlatin="${esc(d.name)}"><span class="main"><span class="title">${esc(d.name)}${d.local ? ' ' + localBadge : ''}<span class="zh-inline" translate="no">${esc(d.zh)}</span></span><span class="sub">${esc(d.desc)}</span></span><span class="pill todo">${kind}</span></button></li>`;
       body = `<p class="lede">Her must-try is tanghulu, the candied hawthorn on a stick. Tap a dish to show it to the waiter.</p>
         <h2 class="group-title">Dishes to order</h2><ul class="list">${G.dishes.map((d) => zhRow(d, 'Show')).join('')}</ul>
@@ -657,7 +659,7 @@
     const rows = [['Price', p.price], ['How to get in', p.how], ['Area', area && area.id !== 'prac' ? area.name : '']].filter((r) => r[1]);
     const near = G.pois.filter((q) => q.area === p.area && q.id !== p.id && q.cat !== 'district').slice(0, 6);
     return `<div class="topbar"><button class="btn-text back" data-back="guide">Back</button></div>
-      <p class="kicker">${dot(p.cat)} ${esc((CAT[p.cat] || ['Place'])[0])}${p.local ? ' · ' + localBadge : ''}</p>
+      <p class="kicker">${dot(p.cat)} ${esc((CAT[p.cat] || ['Place'])[0])}${p.local ? ' · ' + localBadge : ''}${p.mine ? ' · ' + mineBadge : ''}</p>
       <h1 class="screen-title" style="margin-bottom:8px">${esc(p.name)}</h1>
       <div class="detail-zh" lang="zh-CN" translate="no">${esc(p.zh)}</div>
       ${p.desc ? `<p class="detail-sub">${esc(p.desc)}${p.branch ? ' Several branches: check Amap for the nearest.' : ''}</p>` : ''}
@@ -674,6 +676,7 @@
   function mapMatches(p) {
     if (!mapFilter.cats.has(p.cat)) return false;
     if (mapFilter.local && !p.local) return false;
+    if (mapFilter.mine && !p.mine) return false;
     const q = mapFilter.q.trim().toLowerCase();
     return !q || (p.name + ' ' + p.zh + ' ' + (p.desc || '')).toLowerCase().includes(q);
   }
@@ -684,6 +687,7 @@
       <div class="search"><label class="vh" for="map-q">Search places</label><input id="map-q" type="search" placeholder="Search ${G.pois.length} places" value="${esc(mapFilter.q)}" autocomplete="off" enterkeyhint="search"></div>
       <div class="chip-row" role="group" aria-label="Show on the map">
         <button class="chip" aria-pressed="${mapFilter.local}" data-mlocal>Local picks only</button>
+        <button class="chip" aria-pressed="${mapFilter.mine}" data-mmine>Your finds</button>
         <button class="chip" data-mall>${mapFilter.cats.size ? 'Hide all' : 'Show all'}</button>${chips}</div>
       <div class="leaf tall" id="leaf" role="img" aria-label="Map of all places"></div>
       <div class="actions" style="margin:0 0 12px"><button class="btn secondary" data-fit>Show all pins</button><button class="btn quiet" data-locate>Where am I</button></div>
@@ -1157,6 +1161,8 @@
     const mcat = t.closest('[data-mcat]');
     if (mcat) { const c = mcat.dataset.mcat; mapFilter.cats.has(c) ? mapFilter.cats.delete(c) : mapFilter.cats.add(c); mcat.setAttribute('aria-pressed', mapFilter.cats.has(c)); drawPlaces(); return; }
     if (t.closest('[data-mall]')) { mapFilter.cats = new Set(mapFilter.cats.size ? [] : Object.keys(CAT).filter((k) => k !== 'district')); render(false); return; }
+    const mmine = t.closest('[data-mmine]');
+    if (mmine) { mapFilter.mine = !mapFilter.mine; mmine.setAttribute('aria-pressed', mapFilter.mine); drawPlaces(); return; }
     const mloc = t.closest('[data-mlocal]');
     if (mloc) { mapFilter.local = !mapFilter.local; mloc.setAttribute('aria-pressed', mapFilter.local); drawPlaces(); return; }
     const pf = t.closest('[data-poi-focus]');
